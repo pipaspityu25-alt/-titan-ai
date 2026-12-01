@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090d18">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TITAN AI">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>TITAN AI</title>
+<style>
+:root{color-scheme:dark;--bg:#090d18;--panel:#111a2b;--line:#24334d;--blue:#54b7ff;--violet:#9a78ff;--muted:#9baac0}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% -20%,#18385b 0,transparent 55%),var(--bg);color:#f4f7ff;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+header{padding:calc(env(safe-area-inset-top) + 16px) 18px 14px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #1b2940;gap:12px}
+.brand{font-weight:900;letter-spacing:2px;font-size:23px}.brand span{color:var(--blue)}.sub{font-size:11px;color:var(--muted);letter-spacing:1.6px;margin-top:3px}
+.pill{border:1px solid #28547b;border-radius:20px;padding:7px 10px;color:#8fd1ff;font-size:11px;background:#10263b;white-space:nowrap}
+main{max-width:760px;margin:auto;padding:16px 14px 120px}
+.intro{background:linear-gradient(135deg,#14243b,#17152f);border:1px solid #2a4262;border-radius:18px;padding:17px;margin:6px 0 15px}
+.intro h1{font-size:19px;margin:0 0 7px}.intro p{margin:0;color:#b8c6da;font-size:14px;line-height:1.5}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0}
+.mode{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;color:#dce8f8;text-align:left}
+.mode.active{border-color:var(--blue);box-shadow:0 0 0 1px #54b7ff33}
+.mode b{display:block;font-size:14px;margin-bottom:4px}.mode small{color:var(--muted);font-size:11px}
+.label{font-size:11px;color:var(--muted);margin:18px 2px 8px;letter-spacing:1px}
+.chat{display:flex;flex-direction:column;gap:10px;min-height:220px}
+.msg{max-width:90%;padding:12px 14px;border-radius:16px;line-height:1.48;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.bot{background:#152238;border:1px solid #293d5a;align-self:flex-start;border-bottom-left-radius:5px}
+.user{background:linear-gradient(135deg,#17649a,#5140a0);align-self:flex-end;border-bottom-right-radius:5px}
+.quick{display:flex;gap:8px;overflow:auto;padding-bottom:7px}
+.quick button,.actions button{white-space:nowrap;background:#111b2c;color:#cfe6ff;border:1px solid #2a3c58;border-radius:18px;padding:9px 12px}
+.actions{display:flex;gap:8px;margin-top:10px}.actions button{font-size:12px;border-radius:10px}
+.composer{position:fixed;bottom:0;left:0;right:0;padding:10px 12px calc(env(safe-area-inset-bottom) + 12px);background:#090d18ed;backdrop-filter:blur(16px);border-top:1px solid #1d2b42}
+.compose-inner{max-width:760px;margin:auto;display:flex;gap:8px}
+.compose-inner input{min-width:0;flex:1;background:#121d30;border:1px solid #30415d;border-radius:24px;padding:14px;color:white;font-size:16px;outline:none}
+.compose-inner button{border:0;border-radius:24px;background:linear-gradient(135deg,#168bd0,#7454d8);color:white;font-weight:700;padding:0 18px}
+.settings{display:flex;gap:8px;margin-top:10px}
+.settings input{min-width:0;flex:1;background:#121d30;border:1px solid #30415d;border-radius:10px;padding:11px;color:white;font-size:13px}
+.settings button{background:#20334d;border:1px solid #385477;color:#d9ecff;border-radius:10px;padding:0 12px}
+.foot{font-size:10px;color:#71839e;text-align:center;margin-top:14px;line-height:1.5}
+button:disabled{opacity:.55}
+</style>
+</head>
+<body>
+<header>
+  <div><div class="brand">TITAN <span>AI</span></div><div class="sub">SZEMÉLYES AI · ONLINE KAPCSOLAT</div></div>
+  <div class="pill" id="status">● KAPCSOLAT BEÁLLÍTÁSA</div>
+</header>
+<main>
+  <section class="intro">
+    <h1>Üdv a TITAN fedélzetén.</h1>
+    <p>Magyar nyelvű AI-asszisztens. Az online válaszokhoz add meg a Cloudflare Worker /chat címét. A beszélgetést csak az aktuális megnyitott munkamenetben tartja, tartós előzményt nem ment.</p>
+  </section>
+  <div class="label">AI-KAPCSOLAT CÍME</div>
+  <div class="settings">
+    <input id="endpoint" type="url" inputmode="url" placeholder="https://a-worker-neve.workers.dev/chat" aria-label="AI végpont címe">
+    <button id="saveEndpoint" type="button">Mentés</button>
+  </div>
+  <div class="modes">
+    <button class="mode active" id="online" type="button"><b>◎ Online AI</b><small>Cloudflare AI-kapcsolat</small></button>
+    <button class="mode" id="offline" type="button"><b>◉ Offline alap</b><small>Egyszerű helyi válaszok</small></button>
+  </div>
+  <div class="label">BESZÉLGETÉS</div>
+  <section class="chat" id="chat" aria-live="polite"></section>
+  <div class="actions"><button id="clear" type="button">Beszélgetés törlése</button></div>
+  <div class="label">GYORS INDÍTÁS</div>
+  <div class="quick">
+    <button data-q="Segíts megtervezni a napomat.">Nap tervezése</button>
+    <button data-q="Írj egy hivatalos levelet.">Levélírás</button>
+    <button data-q="Magyarázz el egy nehéz témát egyszerűen.">Magyarázat</button>
+  </div>
+  <div class="foot">Nincs tartós beszélgetésmentés. Az oldal bezárásakor vagy frissítésekor az aktuális előzmény elvész. A modell szolgáltatói használati korlátai érvényesek.</div>
+</main>
+<div class="composer">
+  <form class="compose-inner" id="form">
+    <input id="prompt" autocomplete="off" placeholder="Írj a TITAN-nak…" aria-label="Üzenet">
+    <button id="send" type="submit">Küldés</button>
+  </form>
+</div>
+<script>
+const chat=document.querySelector('#chat');
+const input=document.querySelector('#prompt');
+const endpointInput=document.querySelector('#endpoint');
+const statusEl=document.querySelector('#status');
+const sendButton=document.querySelector('#send');
+let history=[];
+let mode='online';
+let busy=false;
+
+try{endpointInput.value=localStorage.getItem('titan_endpoint')||'';}catch(e){}
+
+function draw(){
+  chat.replaceChildren();
+  if(!history.length){
+    addBubble('bot','Szia! Én vagyok a TITAN AI. Írd be a kérdésedet, és online módban a csatlakoztatott AI-modell válaszol.');
+    return;
+  }
+  history.forEach(m=>addBubble(m.role,m.content));
+}
+function addBubble(role,content){
+  const d=document.createElement('div');
+  d.className='msg '+(role==='user'?'user':'bot');
+  d.textContent=content;
+  chat.appendChild(d);
+  chat.scrollTop=chat.scrollHeight;
+}
+function add(role,content){
+  history.push({role,content});
+  addBubble(role,content);
+}
+function setMode(next){
+  mode=next;
+  document.querySelectorAll('.mode').forEach(b=>b.classList.toggle('active',b.id===next));
+  updateStatus();
+}
+function updateStatus(){
+  if(mode==='offline'){statusEl.textContent='● OFFLINE ALAP';return;}
+  statusEl.textContent=endpointInput.value.trim()?'● ONLINE CÍM BEÁLLÍTVA':'● KAPCSOLAT BEÁLLÍTÁSA';
+}
+document.querySelector('#saveEndpoint').addEventListener('click',()=>{
+  const value=endpointInput.value.trim();
+  if(value && !/^https:\/\/.+\/chat\/?$/.test(value)){
+    alert('A cím https:// kezdetű legyen, és /chat végpontra mutasson.');
+    return;
+  }
+  try{localStorage.setItem('titan_endpoint',value);}catch(e){}
+  updateStatus();
+  alert(value?'Az AI-kapcsolat címe elmentve.':'A cím mező üres.');
+});
+endpointInput.addEventListener('input',updateStatus);
+document.querySelectorAll('.mode').forEach(b=>b.addEventListener('click',()=>setMode(b.id)));
+document.querySelectorAll('[data-q]').forEach(b=>b.addEventListener('click',()=>{input.value=b.dataset.q;input.focus();}));
+document.querySelector('#clear').addEventListener('click',()=>{history=[];draw();});
+function offlineReply(t){
+  const s=t.toLowerCase();
+  if(/szia|hello|helló/.test(s))return 'Szia! Az offline alapmód aktív. Az érdemi AI-válaszhoz válts online módra és állítsd be a Worker címét.';
+  if(/ki vagy|neved/.test(s))return 'A nevem TITAN AI, magyar nyelvű személyes asszisztens.';
+  if(/idő|dátum|hány óra/.test(s))return 'A készülék dátuma és ideje: '+new Date().toLocaleString('hu-HU')+'.';
+  return 'Most offline alapmódban vagyok, ezért ehhez a kérdéshez nem tudok valódi nyelvi modell választ adni. Válts online módra a teljes AI használatához.';
+}
+async function sendMessage(text){
+  if(busy)return;
+  add('user',text);
+  if(mode==='offline'){add('assistant',offlineReply(text));return;}
+  const endpoint=endpointInput.value.trim();
+  if(!endpoint){add('assistant','Még nincs beállítva az AI-kapcsolat címe. Illeszd be a Cloudflare Worker /chat címét a fenti mezőbe, majd koppints a Mentés gombra.');return;}
+  busy=true;sendButton.disabled=true;sendButton.textContent='…';
+  const typing=document.createElement('div');
+  typing.className='msg bot';typing.textContent='A TITAN gondolkodik…';chat.appendChild(typing);
+  try{
+    const messages=history.filter(m=>m.role==='user'||m.role==='assistant').slice(-30).map(m=>({role:m.role,content:m.content}));
+    const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages})});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(data.error||('HTTP '+response.status));
+    const answer=typeof data.reply==='string'?data.reply:'A szerver nem küldött szöveges választ.';
+    typing.remove();add('assistant',answer);
+  }catch(error){
+    typing.remove();add('assistant','Nem sikerült elérni az AI-szervert. Ellenőrizd a Worker címét, a Cloudflare AI beállítását és az internetkapcsolatot. Részlet: '+(error.message||'ismeretlen hiba'));
+  }finally{
+    busy=false;sendButton.disabled=false;sendButton.textContent='Küldés';
+  }
+}
+document.querySelector('#form').addEventListener('submit',e=>{
+  e.preventDefault();
+  const t=input.value.trim();
+  if(!t||busy)return;
+  input.value='';
+  sendMessage(t);
+});
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+draw();updateStatus();
+</script>
+</body>
+</html>
